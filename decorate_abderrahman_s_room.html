@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decorate Abderrahman's Room</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter for UI, Caveat for handwritten notes/polaroids -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-wall: #0f0e13;
+      --bg-grid: rgba(255, 255, 255, 0.035);
+      --glow-purple: rgba(168, 85, 247, 0.16);
+      --glow-amber: rgba(251, 191, 36, 0.12);
+      --glow-cyan: rgba(56, 189, 248, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-wall);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f4f4f5;
+      user-select: none;
+    }
+
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Cozy dark studio wall with subtle dot/grid pattern & ambient LED glow */
+    #room-wall {
+      background-color: var(--bg-wall);
+      background-image:
+        radial-gradient(circle at 18% 12%, var(--glow-purple), transparent 42%),
+        radial-gradient(circle at 82% 18%, var(--glow-cyan), transparent 38%),
+        radial-gradient(circle at 50% 95%, var(--glow-amber), transparent 46%),
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      position: relative;
+      overflow: auto;
+      touch-action: pan-x pan-y;
+    }
+
+    /* Subtle LED strip along the top edge */
+    .led-strip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #a855f7, #ec4899, #f59e0b, #38bdf8, #a855f7);
+      background-size: 200% 100%;
+      animation: ledShift 12s linear infinite;
+      box-shadow: 0 0 18px 2px rgba(168, 85, 247, 0.55), 0 0 36px 6px rgba(56, 189, 248, 0.25);
+      z-index: 45;
+      pointer-events: none;
+    }
+
+    @keyframes ledShift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* Interactive pinned cards */
+    .room-card {
+      position: absolute;
+      cursor: grab;
+      touch-action: none;
+      transition: box-shadow 0.2s ease, transform 0.16s ease;
+      will-change: left, top, transform;
+    }
+
+    .room-card:hover {
+      z-index: 30 !important;
+      box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255,255,255,0.18);
+    }
+
+    .room-card.dragging {
+      cursor: grabbing;
+      z-index: 999 !important;
+      transition: none;
+      box-shadow: 0 28px 55px -10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(168, 85, 247, 0.25);
+      transform: scale(1.04) rotate(0deg) !important;
+    }
+
+    /* Washi tape accent on sticky notes & polaroids */
+    .tape-strip {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 58px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(2px);
+      border-radius: 2px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      pointer-events: none;
+    }
+
+    /* Push pin dot */
+    .push-pin {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #f87171, #b91c1c);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.45);
+      pointer-events: none;
+    }
+
+    /* Vinyl spin animation when hovered */
+    .room-card:hover .vinyl-disc {
+      animation: spinSlow 4s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Subtle scrollbar for wall canvas */
+    #room-wall::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    #room-wall::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #room-wall::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+    }
+    #room-wall::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.22);
+    }
+
+    /* Modal pop-in */
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-pop {
+      animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast slide-up */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-in {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+
+    /* Sticky note textures */
+    .note-yellow { background: linear-gradient(155deg, #fef08a 0%, #fde047 100%); color: #1c1917; }
+    .note-pink { background: linear-gradient(155deg, #fbcfe8 0%, #f9a8d4 100%); color: #1f172a; }
+    .note-mint { background: linear-gradient(155deg, #bbf7d0 0%, #86efac 100%); color: #14261c; }
+    .note-sky { background: linear-gradient(155deg, #bae6fd 0%, #7dd3fc 100%); color: #0c1f2e; }
+    .note-lavender { background: linear-gradient(155deg, #e9d5ff 0%, #d8b4fe 100%); color: #241335; }
+    .note-neon { background: linear-gradient(155deg, #27272a 0%, #18181b 100%); color: #f472b6; border: 1px solid rgba(244,114,182,0.55); box-shadow: 0 0 18px rgba(244,114,182,0.2); }
+  </style>
+</head>
+<body class="bg-[#0f0e13] text-zinc-100">
+
+  <!-- Top Ambient LED Strip -->
+  <div class="led-strip"></div>
+
+  <!-- Top Header Bar -->
+  <header class="fixed top-3 left-3 right-3 z-40 flex items-center justify-between gap-2 pointer-events-none">
+    <div class="pointer-events-auto flex items-center gap-3 rounded-2xl bg-zinc-900/75 border border-white/10 backdrop-blur-xl px-4 py-2.5 shadow-2xl">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 flex items-center justify-center shadow-lg shadow-purple-500/20 shrink-0">
+        <span class="text-lg">🛋️</span>
+      </div>
+      <div class="leading-tight">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">Decorate Abderrahman's Room</h1>
+        <p class="text-[11px] sm:text-xs text-zinc-400 flex items-center gap-1.5">
+          <span id="live-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="status-text">Connecting to room…</span>
+          <span class="text-zinc-600">•</span>
+          <span id="item-count">0 items</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button id="share-btn" type="button" class="flex items-center gap-2 rounded-2xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 backdrop-blur-xl px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xl transition active:scale-95">
+        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+        </svg>
+        <span class="hidden sm:inline">Share Room</span>
+        <span class="sm:hidden">Share</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Interactive Room Wall Canvas -->
+  <main id="room-wall" class="w-full h-full">
+    <div id="wall-stage" class="relative w-[1600px] h-[1050px] min-w-full min-h-full">
+
+      <!-- Cozy ambient fairy lights string (SVG) -->
+      <svg class="absolute top-0 left-0 w-full h-44 pointer-events-none opacity-65" viewBox="0 0 1600 180" preserveAspectRatio="none">
+        <path d="M0,45 Q200,115 400,52 T800,62 T1200,48 T1600,72" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+        <circle cx="140" cy="79" r="4" fill="#fde68a"><animate attributeName="opacity" values="0.5;1;0.6;1;0.5" dur="4s" repeatCount="indefinite"/></circle>
+        <circle cx="280" cy="76" r="3.5" fill="#fbcfe8"><animate attributeName="opacity" values="0.9;0.4;1;0.7;0.9" dur="5s" repeatCount="indefinite"/></circle>
+        <circle cx="460" cy="57" r="4" fill="#fde68a"><animate attributeName="opacity" values="0.6;1;0.5;1;0.6" dur="3.6s" repeatCount="indefinite"/></circle>
+        <circle cx="640" cy="75" r="3.5" fill="#bae6fd"><animate attributeName="opacity" values="1;0.5;0.9;0.4;1" dur="4.4s" repeatCount="indefinite"/></circle>
+        <circle cx="880" cy="55" r="4" fill="#fde68a"><animate attributeName="opacity" values="0.5;1;0.7;1;0.5" dur="5.2s" repeatCount="indefinite"/></circle>
+        <circle cx="1060" cy="52" r="3.5" fill="#e9d5ff"><animate attributeName="opacity" values="0.8;0.4;1;0.6;0.8" dur="3.8s" repeatCount="indefinite"/></circle>
+        <circle cx="1280" cy="60" r="4" fill="#fde68a"><animate attributeName="opacity" values="0.6;1;0.5;1;0.6" dur="4.6s" repeatCount="indefinite"/></circle>
+        <circle cx="1480" cy="69" r="3.5" fill="#fde68a"><animate attributeName="opacity" values="1;0.5;0.9;0.6;1" dur="4.2s" repeatCount="indefinite"/></circle>
+      </svg>
+
+      <!-- Subtle Empty / Welcome Sign pinned lightly in background -->
+      <div id="welcome-banner" class="hidden absolute top-28 left-1/2 -translate-x-1/2 text-center pointer-events-none px-4 z-0">
+        <div class="inline-block rounded-3xl border border-white/10 bg-zinc-900/50 backdrop-blur-md px-6 py-4 shadow-2xl">
+          <p class="font-hand text-3xl sm:text-4xl text-zinc-200">pin a song, a photo, or a note for me ✨</p>
+          <p class="text-xs text-zinc-400 mt-1">Use the dock below to decorate the wall — drag items anywhere!</p>
+        </div>
+      </div>
+
+      <!-- Cards container -->
+      <div id="cards-layer" class="relative w-full h-full"></div>
+
+    </div>
+  </main>
+
+  <!-- Cozy Furniture Silhouette Footer (Desk, Plant, Warm Lamp Glow) -->
+  <div class="fixed bottom-0 left-0 right-0 h-28 pointer-events-none z-10 overflow-hidden">
+    <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/45 to-transparent"></div>
+    <!-- Desk silhouette -->
+    <div class="hidden sm:block absolute bottom-0 left-1/2 -translate-x-1/2 w-[560px] h-10 bg-zinc-950/90 border-t border-white/10 rounded-t-xl"></div>
+    <!-- Desk lamp glow on left -->
+    <div class="hidden md:block absolute bottom-6 left-[12%] w-40 h-40 rounded-full bg-amber-400/10 blur-3xl"></div>
+    <svg class="hidden md:block absolute bottom-0 left-[14%] w-20 h-24 text-zinc-950 opacity-90" viewBox="0 0 80 100" fill="currentColor">
+      <rect x="20" y="92" width="40" height="8" rx="3"/>
+      <path d="M36 92 L38 45 L44 45 L46 92 Z"/>
+      <path d="M22 45 L41 18 L60 45 Z"/>
+      <ellipse cx="41" cy="46" rx="18" ry="4" fill="#fbbf24" opacity="0.55"/>
+    </svg>
+    <!-- Potted plant silhouette on right -->
+    <svg class="hidden md:block absolute bottom-0 right-[14%] w-20 h-24 text-zinc-950 opacity-90" viewBox="0 0 80 100" fill="currentColor">
+      <path d="M25 68 L55 68 L50 100 L30 100 Z"/>
+      <path d="M40 68 C25 55 15 40 22 26 C30 35 37 50 40 68 Z"/>
+      <path d="M40 68 C55 55 65 38 58 22 C49 34 43 49 40 68 Z"/>
+      <path d="M40 68 C35 45 35 28 40 14 C45 28 45 45 40 68 Z"/>
+    </svg>
+  </div>
+
+  <!-- Floating 'Decorate' Action Dock -->
+  <nav class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-3xl bg-zinc-900/85 border border-white/15 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+    <button id="btn-add-note" type="button" class="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-amber-300 hover:bg-amber-200 text-zinc-950 font-semibold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-amber-300/15">
+      <span class="text-base leading-none">📝</span>
+      <span>Note</span>
+    </button>
+    <button id="btn-add-photo" type="button" class="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-pink-500 hover:bg-pink-400 text-white font-semibold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-pink-500/20">
+      <span class="text-base leading-none">📸</span>
+      <span>Photo</span>
+    </button>
+    <button id="btn-add-music" type="button" class="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-purple-500 hover:bg-purple-400 text-white font-semibold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-purple-500/20">
+      <span class="text-base leading-none">🎵</span>
+      <span>Music</span>
+    </button>
+  </nav>
+
+  <!-- ADD ITEM MODAL -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="modal-pop w-full max-w-md rounded-3xl bg-zinc-900 border border-white/15 shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <h2 id="modal-title" class="text-base font-bold text-white flex items-center gap-2">
+          <span>📝</span> Pin a Sticky Note
+        </h2>
+        <button id="close-add-modal" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <!-- Modal Form Body -->
+      <form id="add-form" class="p-5 space-y-4">
+        <input type="hidden" id="item-type" value="note" />
+
+        <!-- NOTE FIELDS -->
+        <div id="fields-note" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Your quote or message</label>
+            <textarea id="note-text" rows="3" maxlength="220" placeholder="Write something funny, honest, or memorable..." class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-amber-400 focus:outline-none px-4 py-3 text-sm text-white placeholder:text-zinc-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Sticky note color</label>
+            <div class="flex items-center gap-2.5 flex-wrap" id="color-picker">
+              <button type="button" data-color="note-yellow" class="color-swatch w-8 h-8 rounded-full bg-yellow-300 ring-2 ring-white ring-offset-2 ring-offset-zinc-900 transition"></button>
+              <button type="button" data-color="note-pink" class="color-swatch w-8 h-8 rounded-full bg-pink-300 transition opacity-80 hover:opacity-100"></button>
+              <button type="button" data-color="note-mint" class="color-swatch w-8 h-8 rounded-full bg-green-300 transition opacity-80 hover:opacity-100"></button>
+              <button type="button" data-color="note-sky" class="color-swatch w-8 h-8 rounded-full bg-sky-300 transition opacity-80 hover:opacity-100"></button>
+              <button type="button" data-color="note-lavender" class="color-swatch w-8 h-8 rounded-full bg-purple-300 transition opacity-80 hover:opacity-100"></button>
+              <button type="button" data-color="note-neon" class="color-swatch w-8 h-8 rounded-full bg-zinc-900 border-2 border-pink-400 transition opacity-80 hover:opacity-100" title="Neon Dark"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PHOTO FIELDS -->
+        <div id="fields-photo" class="hidden space-y-4">
+          <div class="grid grid-cols-1 gap-3">
+            <label class="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-white/15 hover:border-pink-400/70 bg-zinc-950/50 cursor-pointer transition">
+              <span class="text-2xl">🖼️</span>
+              <span class="text-xs font-medium text-zinc-300">Upload a photo from your device</span>
+              <span class="text-[11px] text-zinc-500">Auto-resized for fast saving</span>
+              <input id="photo-file" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div id="photo-preview-wrap" class="hidden relative rounded-2xl overflow-hidden border border-white/10 bg-zinc-950">
+              <img id="photo-preview-img" src="" alt="Preview" class="w-full h-36 object-cover" />
+              <button id="clear-photo-file" type="button" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-black/70 text-[11px] text-white hover:bg-black">Remove</button>
+            </div>
+            <div class="text-center text-[11px] text-zinc-500">— or paste an image URL —</div>
+            <input id="photo-url" type="url" placeholder="https://example.com/photo.jpg" class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-pink-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Polaroid caption</label>
+            <input id="photo-caption" type="text" maxlength="90" placeholder="Best night ever..." class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-pink-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+          </div>
+        </div>
+
+        <!-- MUSIC FIELDS -->
+        <div id="fields-music" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Song link (Spotify, YouTube, SoundCloud…)</label>
+            <input id="music-url" type="url" placeholder="https://open.spotify.com/track/..." class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-purple-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Song title</label>
+              <input id="music-title" type="text" maxlength="60" placeholder="Nightcall" class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-purple-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-400 mb-1.5">Artist</label>
+              <input id="music-artist" type="text" maxlength="50" placeholder="Kavinsky" class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-purple-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Short note (optional)</label>
+            <input id="music-note" type="text" maxlength="90" placeholder="Reminds me of late night drives" class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-purple-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+          </div>
+        </div>
+
+        <!-- SHARED AUTHOR FIELD -->
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Your name (optional)</label>
+          <input id="item-author" type="text" maxlength="32" placeholder="Anonymous friend" class="w-full rounded-2xl bg-zinc-950/70 border border-white/10 focus:border-purple-400 focus:outline-none px-4 py-2.5 text-sm text-white placeholder:text-zinc-500" />
+        </div>
+
+        <button id="submit-item-btn" type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-500 via-pink-500 to-amber-400 hover:brightness-110 text-zinc-950 font-bold text-sm shadow-lg transition active:scale-[0.98]">
+          Pin to Room Wall ✨
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DETAIL / PREVIEW MODAL -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="modal-pop w-full max-w-sm rounded-3xl bg-zinc-900 border border-white/15 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+        <span id="detail-badge" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Item</span>
+        <button id="close-detail-modal" type="button" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+      <div id="detail-content" class="p-5"></div>
+      <div class="px-5 py-3.5 border-t border-white/10 flex items-center justify-between bg-zinc-950/40">
+        <span id="detail-author" class="text-xs text-zinc-400">From: Anonymous</span>
+        <button id="delete-item-btn" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-semibold transition">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-zinc-900/95 border border-white/15 text-xs sm:text-sm font-medium text-white shadow-2xl backdrop-blur-xl toast-in"></div>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      doc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Environment-provided globals
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-room-app';
+    const hasFirebaseConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+
+    // UI References
+    const wallStage = document.getElementById('wall-stage');
+    const cardsLayer = document.getElementById('cards-layer');
+    const welcomeBanner = document.getElementById('welcome-banner');
+    const liveDot = document.getElementById('live-dot');
+    const statusText = document.getElementById('status-text');
+    const itemCountEl = document.getElementById('item-count');
+    const toastEl = document.getElementById('toast');
+
+    const addModal = document.getElementById('add-modal');
+    const addForm = document.getElementById('add-form');
+    const modalTitle = document.getElementById('modal-title');
+    const itemTypeInput = document.getElementById('item-type');
+    const fieldsNote = document.getElementById('fields-note');
+    const fieldsPhoto = document.getElementById('fields-photo');
+    const fieldsMusic = document.getElementById('fields-music');
+    const submitItemBtn = document.getElementById('submit-item-btn');
+
+    const detailModal = document.getElementById('detail-modal');
+    const detailBadge = document.getElementById('detail-badge');
+    const detailContent = document.getElementById('detail-content');
+    const detailAuthor = document.getElementById('detail-author');
+    const deleteItemBtn = document.getElementById('delete-item-btn');
+
+    // App State
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let roomItemsCol = null;
+    let itemsMap = new Map();
+    let selectedColor = 'note-yellow';
+    let uploadedPhotoData = '';
+    let activeDetailId = null;
+    let topZ = 10;
+    let toastTimer = null;
+
+    // Starter items shown automatically if room is brand new (seeded once when empty)
+    const STARTER_ITEMS = [
+      {
+        type: 'note',
+        text: 'Welcome to my digital room! Leave a song, a cursed photo, or a note on the wall ✨',
+        color: 'note-yellow',
+        author: 'Abderrahman',
+        x: 110,
+        y: 130,
+        rotation: -3,
+        isStarter: true
+      },
+      {
+        type: 'music',
+        title: 'Nightcall',
+        artist: 'Kavinsky',
+        url: 'https://open.spotify.com/search/Kavinsky%20Nightcall',
+        note: 'Certified late-night studio vibe 🎧',
+        author: 'Abderrahman',
+        x: 420,
+        y: 155,
+        rotation: 2.5,
+        isStarter: true
+      },
+      {
+        type: 'note',
+        text: 'Always down for one more match… even at 3 AM 😂',
+        color: 'note-neon',
+        author: 'The Squad',
+        x: 760,
+        y: 140,
+        rotation: -2,
+        isStarter: true
+      }
+    ];
+
+    // Toast notification helper (never uses alert/confirm)
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Safe HTML escaping
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Detect music platform badge
+    function getMusicPlatform(url) {
+      const lower = (url || '').toLowerCase();
+      if (lower.includes('spotify')) return { name: 'Spotify', color: 'text-emerald-400', bg: 'bg-emerald-500/15' };
+      if (lower.includes('youtube') || lower.includes('youtu.be')) return { name: 'YouTube', color: 'text-red-400', bg: 'bg-red-500/15' };
+      if (lower.includes('soundcloud')) return { name: 'SoundCloud', color: 'text-orange-400', bg: 'bg-orange-500/15' };
+      if (lower.includes('apple')) return { name: 'Apple Music', color: 'text-pink-400', bg: 'bg-pink-500/15' };
+      return { name: 'Listen', color: 'text-purple-300', bg: 'bg-purple-500/15' };
+    }
+
+    // Auto-resize uploaded images cleanly so they fit well in Firestore (< 1MB doc limit)
+    function resizeImageToDataURL(file, maxSize = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height >= width && height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Pick a nice default spot visible near the center of the current viewport
+    function getSpawnPosition() {
+      const wall = document.getElementById('room-wall');
+      const cx = wall.scrollLeft + Math.min(wall.clientWidth, 900) / 2 - 110;
+      const cy = wall.scrollTop + Math.min(wall.clientHeight, 620) / 2 - 80;
+      const jitterX = (Math.random() - 0.5) * 180;
+      const jitterY = (Math.random() - 0.5) * 120;
+      return {
+        x: Math.max(24, Math.min(1300, Math.round(cx + jitterX))),
+        y: Math.max(96, Math.min(820, Math.round(cy + jitterY))),
+        rotation: Number(((Math.random() - 0.5) * 8).toFixed(1))
+      };
+    }
+
+    // Render all cards on the wall
+    function renderWall() {
+      const items = Array.from(itemsMap.values());
+      itemCountEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+      welcomeBanner.classList.toggle('hidden', items.length > 0);
+
+      // Remove deleted elements
+      const existingIds = new Set(items.map(i => i.id));
+      Array.from(cardsLayer.children).forEach(el => {
+        if (!existingIds.has(el.dataset.id)) {
+          el.remove();
+        }
+      });
+
+      // Create or update cards
+      items.forEach((item) => {
+        let el = cardsLayer.querySelector(`[data-id="${item.id}"]`);
+        if (!el) {
+          el = buildCardElement(item);
+          cardsLayer.appendChild(el);
+        } else if (!el.classList.contains('dragging')) {
+          el.style.left = `${item.x ?? 80}px`;
+          el.style.top = `${item.y ?? 140}px`;
+          el.style.transform = `rotate(${item.rotation ?? 0}deg)`;
+        }
+      });
+    }
+
+    // Create DOM element for a room item
+    function buildCardElement(item) {
+      const el = document.createElement('div');
+      el.className = 'room-card';
+      el.dataset.id = item.id;
+      el.style.left = `${item.x ?? 80}px`;
+      el.style.top = `${item.y ?? 140}px`;
+      el.style.transform = `rotate(${item.rotation ?? 0}deg)`;
+      el.style.zIndex = String(++topZ % 25 + 1);
+
+      const author = escapeHtml(item.author || 'Anonymous');
+
+      if (item.type === 'note') {
+        const colorClass = item.color || 'note-yellow';
+        const isNeon = colorClass === 'note-neon';
+        el.innerHTML = `
+          <div class="relative w-[220px] sm:w-[240px] min-h-[160px] p-5 rounded-md shadow-xl ${colorClass} flex flex-col justify-between">
+            <div class="tape-strip"></div>
+            <p class="font-hand text-2xl leading-snug break-words mt-1">${escapeHtml(item.text)}</p>
+            <div class="mt-4 pt-2 border-t ${isNeon ? 'border-pink-400/25 text-zinc-400' : 'border-black/10 text-black/60'} flex items-center justify-between text-[11px] font-medium">
+              <span>— ${author}</span>
+              <span>📌</span>
+            </div>
+          </div>
+        `;
+      } else if (item.type === 'photo') {
+        const fallback = 'https://placehold.co/400x320/18181b/a1a1aa?text=Photo';
+        el.innerHTML = `
+          <div class="relative w-[220px] sm:w-[245px] bg-[#faf8f5] p-3 pb-5 rounded-sm shadow-2xl">
+            <div class="push-pin"></div>
+            <div class="w-full h-[185px] bg-zinc-200 overflow-hidden rounded-[2px]">
+              <img src="${escapeHtml(item.imageUrl || fallback)}" alt="${escapeHtml(item.caption || 'Photo')}" onerror="this.src='${fallback}'" class="w-full h-full object-cover pointer-events-none" />
+            </div>
+            <p class="font-hand text-xl text-zinc-800 mt-2.5 leading-tight truncate">${escapeHtml(item.caption || 'Good times ✨')}</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5 truncate">by ${author}</p>
+          </div>
+        `;
+      } else if (item.type === 'music') {
+        const platform = getMusicPlatform(item.url);
+        el.innerHTML = `
+          <div class="relative w-[250px] sm:w-[270px] rounded-2xl bg-zinc-900/95 border border-white/15 p-3.5 shadow-2xl backdrop-blur-md">
+            <div class="tape-strip" style="background: rgba(168,85,247,0.35);"></div>
+            <div class="flex items-center gap-3.5">
+              <!-- Mini Vinyl Disc -->
+              <div class="vinyl-disc w-14 h-14 rounded-full bg-gradient-to-br from-zinc-950 via-zinc-800 to-zinc-950 border-2 border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 flex items-center justify-center">
+                  <div class="w-1.5 h-1.5 rounded-full bg-zinc-950"></div>
+                </div>
+              </div>
+              <div class="min-w-0 flex-1">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md ${platform.bg} ${platform.color} mb-1">${platform.name}</span>
+                <h3 class="text-sm font-bold text-white truncate">${escapeHtml(item.title || 'Untitled Track')}</h3>
+                <p class="text-xs text-zinc-400 truncate">${escapeHtml(item.artist || 'Unknown Artist')}</p>
+              </div>
+            </div>
+            ${item.note ? `<p class="font-hand text-lg text-zinc-300 mt-2.5 leading-snug line-clamp-2">"${escapeHtml(item.note)}"</p>` : ''}
+            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-zinc-500 truncate">from ${author}</span>
+              ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" data-no-drag="true" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition">▶ Play</a>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      attachDragAndClick(el, item.id);
+      return el;
+    }
+
+    // Smooth Pointer-based Drag & Drop (Mouse + Touch) with click-to-preview distinction
+    function attachDragAndClick(el, id) {
+      let startX = 0, startY = 0;
+      let origLeft = 0, origTop = 0;
+      let moved = false;
+      let dragging = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('[data-no-drag="true"]')) return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        dragging = true;
+        moved = false;
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = parseFloat(el.style.left) || 0;
+        origTop = parseFloat(el.style.top) || 0;
+        el.style.zIndex = String(++topZ);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.hypot(dx, dy) > 6) {
+          moved = true;
+          el.classList.add('dragging');
+        }
+        if (moved) {
+          const nextX = Math.max(8, Math.min(1380, Math.round(origLeft + dx)));
+          const nextY = Math.max(76, Math.min(900, Math.round(origTop + dy)));
+          el.style.left = `${nextX}px`;
+          el.style.top = `${nextY}px`;
+        }
+      });
+
+      const endDrag = async (e) => {
+        if (!dragging) return;
+        dragging = false;
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        el.classList.remove('dragging');
+
+        if (!moved) {
+          openDetailModal(id);
+          return;
+        }
+
+        const finalX = parseInt(el.style.left, 10) || 0;
+        const finalY = parseInt(el.style.top, 10) || 0;
+        const existing = itemsMap.get(id);
+        if (existing) {
+          existing.x = finalX;
+          existing.y = finalY;
+          el.style.transform = `rotate(${existing.rotation ?? 0}deg)`;
+        }
+
+        // Persist new position to Firestore
+        if (db && currentUser && roomItemsCol) {
+          try {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'roomItems', id), {
+              x: finalX,
+              y: finalY
+            });
+          } catch (err) {
+            console.error('Failed to save position:', err);
+          }
+        }
+      };
+
+      el.addEventListener('pointerup', endDrag);
+      el.addEventListener('pointercancel', endDrag);
+    }
+
+    // Open Add Modal for specific item type
+    function openAddModal(type) {
+      itemTypeInput.value = type;
+      fieldsNote.classList.toggle('hidden', type !== 'note');
+      fieldsPhoto.classList.toggle('hidden', type !== 'photo');
+      fieldsMusic.classList.toggle('hidden', type !== 'music');
+
+      if (type === 'note') {
+        modalTitle.innerHTML = '<span>📝</span> Pin a Sticky Note';
+      } else if (type === 'photo') {
+        modalTitle.innerHTML = '<span>📸</span> Pin a Polaroid Photo';
+      } else {
+        modalTitle.innerHTML = '<span>🎵</span> Pin a Music Track';
+      }
+
+      addModal.classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      addModal.classList.add('hidden');
+      addForm.reset();
+      uploadedPhotoData = '';
+      document.getElementById('photo-preview-wrap').classList.add('hidden');
+      document.getElementById('photo-preview-img').src = '';
+    }
+
+    // Open Detail / Preview Modal
+    function openDetailModal(id) {
+      const item = itemsMap.get(id);
+      if (!item) return;
+      activeDetailId = id;
+
+      detailAuthor.textContent = `Pinned by ${item.author || 'Anonymous'}`;
+
+      if (item.type === 'note') {
+        detailBadge.textContent = 'Sticky Note';
+        detailContent.innerHTML = `
+          <div class="p-6 rounded-2xl shadow-inner ${item.color || 'note-yellow'}">
+            <p class="font-hand text-3xl leading-snug break-words">${escapeHtml(item.text)}</p>
+          </div>
+        `;
+      } else if (item.type === 'photo') {
+        const fallback = 'https://placehold.co/500x400/18181b/a1a1aa?text=Photo';
+        detailBadge.textContent = 'Polaroid Photo';
+        detailContent.innerHTML = `
+          <div class="bg-[#faf8f5] p-3.5 pb-6 rounded-lg shadow-inner">
+            <img src="${escapeHtml(item.imageUrl || fallback)}" onerror="this.src='${fallback}'" class="w-full max-h-[300px] object-cover rounded" />
+            <p class="font-hand text-2xl text-zinc-800 mt-3">${escapeHtml(item.caption || 'Good times ✨')}</p>
+          </div>
+        `;
+      } else if (item.type === 'music') {
+        const platform = getMusicPlatform(item.url);
+        detailBadge.textContent = 'Music Track';
+        detailContent.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-zinc-950 via-zinc-800 to-zinc-950 border-2 border-zinc-700 flex items-center justify-center shrink-0">
+                <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500"></div>
+              </div>
+              <div class="min-w-0">
+                <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${platform.bg} ${platform.color} mb-1">${platform.name}</span>
+                <h3 class="text-lg font-bold text-white leading-tight">${escapeHtml(item.title)}</h3>
+                <p class="text-sm text-zinc-400">${escapeHtml(item.artist || 'Unknown Artist')}</p>
+              </div>
+            </div>
+            ${item.note ? `<p class="font-hand text-2xl text-zinc-200 bg-white/5 rounded-2xl px-4 py-3">"${escapeHtml(item.note)}"</p>` : ''}
+            ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3 rounded-2xl bg-purple-500 hover:bg-purple-400 text-white font-semibold text-sm transition">Open Track ↗</a>` : ''}
+          </div>
+        `;
+      }
+
+      detailModal.classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.getElementById('btn-add-note').addEventListener('click', () => openAddModal('note'));
+    document.getElementById('btn-add-photo').addEventListener('click', () => openAddModal('photo'));
+    document.getElementById('btn-add-music').addEventListener('click', () => openAddModal('music'));
+    document.getElementById('close-add-modal').addEventListener('click', closeAddModal);
+    document.getElementById('close-detail-modal').addEventListener('click', () => detailModal.classList.add('hidden'));
+
+    addModal.addEventListener('click', (e) => { if (e.target === addModal) closeAddModal(); });
+    detailModal.addEventListener('click', (e) => { if (e.target === detailModal) detailModal.classList.add('hidden'); });
+
+    // Sticky note color swatches
+    document.querySelectorAll('.color-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedColor = btn.dataset.color;
+        document.querySelectorAll('.color-swatch').forEach(s => {
+          s.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-zinc-900');
+          s.classList.add('opacity-80');
+        });
+        btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-zinc-900');
+        btn.classList.remove('opacity-80');
+      });
+    });
+
+    // Photo file upload with auto-resize
+    document.getElementById('photo-file').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        uploadedPhotoData = await resizeImageToDataURL(file, 640, 0.72);
+        document.getElementById('photo-preview-img').src = uploadedPhotoData;
+        document.getElementById('photo-preview-wrap').classList.remove('hidden');
+        showToast('Photo ready to pin!');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not process that image.');
+      }
+    });
+
+    document.getElementById('clear-photo-file').addEventListener('click', () => {
+      uploadedPhotoData = '';
+      document.getElementById('photo-file').value = '';
+      document.getElementById('photo-preview-wrap').classList.add('hidden');
+    });
+
+    // Share Room button (clipboard via execCommand for iFrame compatibility)
+    document.getElementById('share-btn').addEventListener('click', () => {
+      const url = window.location.href;
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Room link copied! Send it to your friends 🔗');
+      } catch (_) {
+        showToast('Copy the URL from your browser bar to share!');
+      }
+      document.body.removeChild(temp);
+    });
+
+    // Handle Add Form Submission
+    addForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const type = itemTypeInput.value;
+      const author = document.getElementById('item-author').value.trim() || 'Anonymous';
+      const pos = getSpawnPosition();
+
+      let payload = {
+        type,
+        author,
+        x: pos.x,
+        y: pos.y,
+        rotation: pos.rotation,
+        createdAt: Date.now()
+      };
+
+      if (type === 'note') {
+        const text = document.getElementById('note-text').value.trim();
+        if (!text) {
+          showToast('Write a message first!');
+          return;
+        }
+        payload.text = text;
+        payload.color = selectedColor;
+      } else if (type === 'photo') {
+        const urlInput = document.getElementById('photo-url').value.trim();
+        const imageUrl = uploadedPhotoData || urlInput;
+        if (!imageUrl) {
+          showToast('Upload a photo or paste an image URL!');
+          return;
+        }
+        payload.imageUrl = imageUrl;
+        payload.caption = document.getElementById('photo-caption').value.trim();
+      } else if (type === 'music') {
+        const url = document.getElementById('music-url').value.trim();
+        const title = document.getElementById('music-title').value.trim();
+        if (!title && !url) {
+          showToast('Add a song title or link!');
+          return;
+        }
+        payload.url = url;
+        payload.title = title || 'Shared Track';
+        payload.artist = document.getElementById('music-artist').value.trim();
+        payload.note = document.getElementById('music-note').value.trim();
+      }
+
+      submitItemBtn.disabled = true;
+      submitItemBtn.textContent = 'Pinning…';
+
+      try {
+        if (db && currentUser && roomItemsCol) {
+          await addDoc(roomItemsCol, payload);
+        } else {
+          const fakeId = 'local-' + Date.now();
+          itemsMap.set(fakeId, { id: fakeId, ...payload });
+          renderWall();
+        }
+        closeAddModal();
+        showToast('Pinned to Abderrahman\'s room! ✨');
+      } catch (err) {
+        console.error('Error pinning item:', err);
+        showToast('Could not save item. Try a smaller photo or URL.');
+      } finally {
+        submitItemBtn.disabled = false;
+        submitItemBtn.textContent = 'Pin to Room Wall ✨';
+      }
+    });
+
+    // Delete item from Detail Modal
+    deleteItemBtn.addEventListener('click', async () => {
+      if (!activeDetailId) return;
+      const targetId = activeDetailId;
+      detailModal.classList.add('hidden');
+      activeDetailId = null;
+
+      try {
+        if (db && currentUser && !targetId.startsWith('local-')) {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'roomItems', targetId));
+        } else {
+          itemsMap.delete(targetId);
+          renderWall();
+        }
+        showToast('Removed from wall.');
+      } catch (err) {
+        console.error('Error deleting item:', err);
+        showToast('Could not delete item.');
+      }
+    });
+
+    // Initialize Firebase Auth + Firestore Realtime Sync
+    async function initRoom() {
+      if (!hasFirebaseConfig) {
+        liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        statusText.textContent = 'Preview mode';
+        STARTER_ITEMS.forEach((s, idx) => itemsMap.set(`local-starter-${idx}`, { id: `local-starter-${idx}`, ...s }));
+        renderWall();
+        return;
+      }
+
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operations
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        // RULE 1: Strict public shared path
+        roomItemsCol = collection(db, 'artifacts', appId, 'public', 'data', 'roomItems');
+
+        liveDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        statusText.textContent = 'Live room';
+
+        let seededOnce = false;
+
+        // RULE 2: Simple collection query + error callback required
+        onSnapshot(
+          roomItemsCol,
+          async (snapshot) => {
+            itemsMap.clear();
+            snapshot.forEach((d) => {
+              itemsMap.set(d.id, { id: d.id, ...d.data() });
+            });
+
+            // Seed starter items once if the room is completely empty
+            if (snapshot.empty && !seededOnce) {
+              seededOnce = true;
+              try {
+                for (const starter of STARTER_ITEMS) {
+                  await addDoc(roomItemsCol, { ...starter, createdAt: Date.now() });
+                }
+                return;
+              } catch (seedErr) {
+                console.error('Starter seed skipped:', seedErr);
+              }
+            }
+
+            renderWall();
+          },
+          (error) => {
+            console.error('Firestore snapshot error:', error);
+            liveDot.className = 'w-2 h-2 rounded-full bg-red-400';
+            statusText.textContent = 'Sync issue';
+          }
+        );
+      } catch (err) {
+        console.error('Initialization failed:', err);
+        liveDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        statusText.textContent = 'Offline mode';
+        STARTER_ITEMS.forEach((s, idx) => itemsMap.set(`local-starter-${idx}`, { id: `local-starter-${idx}`, ...s }));
+        renderWall();
+      }
+    }
+
+    initRoom();
+  </script>
+</body>
+</html>
